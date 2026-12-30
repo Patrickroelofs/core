@@ -59,6 +59,8 @@ describe.runIf(existsSync(publicDir))('prerendered pages', () => {
     expect(read('llms.txt')).toContain('**When to use this site**')
     expect(read('sitemap.xml')).toContain('/privacy</loc>')
     expect(read('robots.txt')).toContain('Sitemap: ')
+    expect(read('auth.md')).toMatch(/^# .*auth\.md\n/)
+    expect(JSON.parse(read('.well-known/oauth-protected-resource')).resource).toBe('https://patrickroelofs.com')
     expect(read('llms-full.txt')).toContain('url: https://patrickroelofs.com/contact')
   })
 
