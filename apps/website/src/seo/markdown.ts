@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import path from 'node:path'
 import TurndownService from 'turndown'
 import type { Plugin } from 'vite'
-import { notFoundMarkdown } from './agents'
+import { agentFiles, notFoundMarkdown } from './agents'
 import { markdownPath, type Page, type PagePath, pages, pageTitle, pageUrl, publicPages, siteUrl } from './pages'
 
 const turndown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' })
@@ -99,7 +99,15 @@ export function markdownNegotiation(publicDir: string): Plugin {
         const direct = publicPages.find((p) => markdownPath(p) === pathname)
         const pagePath = direct ?? publicPages.find((p) => p === pathname)
         if (!pagePath || !existsSync(path.join(publicDir, markdownPath(pagePath)))) {
-          if (isPublished(publicDir, pathname)) return next()
+          if (isPublished(publicDir, pathname)) {
+            // the static server derives the type from the extension, which `.well-known` files lack
+            const agentFile = Object.entries(agentFiles).find(([file]) => file === pathname && !path.extname(file))
+            if (!agentFile) return next()
+            const contents = readFileSync(path.join(publicDir, pathname))
+            res.setHeader('Content-Type', agentFile[1].type)
+            res.setHeader('Content-Length', contents.byteLength)
+            return res.end(req.method === 'HEAD' ? undefined : contents)
+          }
           // nothing is published here: a 404 an agent can read, or the designed 404 page
           const wantsMarkdown = /\btext\/markdown\b/.test(req.headers.accept ?? '')
           const page = path.join(publicDir, '404.html')

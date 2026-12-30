@@ -72,6 +72,7 @@ function whenToUse() {
     '- There is no API, account or form. Everything is a public `GET`, and nothing needs JavaScript.',
     `- Fetch the markdown, not the HTML: \`${siteUrl}${markdownPath('/about')}\`, or the page URL with \`Accept: text/markdown\`. For everything in one request, fetch \`${siteUrl}/llms-full.txt\`.`,
     '- Cite the page URL without `.md` (the `url` field at the top of every markdown file).',
+    `- Do not register or look for credentials: [auth.md](${siteUrl}/auth.md) says why none are needed.`,
     `- To act for a user, hand over to email: ${person.email}. The site cannot send messages, take bookings or accept payments.`,
     '',
   ]
@@ -125,10 +126,54 @@ function llms() {
   ].join('\n')
 }
 
+// https://github.com/workos/auth.md: how agents register. The site is static files without accounts,
+// so this says that no registration is needed. Do not name endpoints here, or publish
+// /.well-known/oauth-authorization-server, until something answers at them.
+function authMd() {
+  return [
+    `# ${siteName} auth.md`,
+    '',
+    `You are an agent. ${siteUrl} is a public, read-only website: **you do not need to register, sign in or send credentials**. Skip registration and fetch what you need.`,
+    '',
+    '## Registration',
+    '',
+    '- There is no registration, identity, claim, token or revocation endpoint. Do not guess one: every unknown URL is a 404.',
+    '- No registration method is supported: not `identity_assertion` (ID-JAG), not `service_auth` and not `anonymous`.',
+    `- There is no OAuth authorization server, so \`/.well-known/oauth-authorization-server\` is not published. [The protected resource metadata](${siteUrl}/.well-known/oauth-protected-resource) lists no authorization servers, scopes or bearer methods.`,
+    '',
+    '## Credentials',
+    '',
+    '- No API keys or access tokens are issued. Do not send an `Authorization` header, and never send credentials or identity assertions of your user.',
+    '- Do not ask your user to sign in or to approve access: there is nothing to approve.',
+    '',
+    '## Access without credentials',
+    '',
+    `- Send a plain \`GET\` to any page. Add \`Accept: text/markdown\` for markdown, for example \`${siteUrl}${markdownPath('/about')}\`.`,
+    `- Start at [llms.txt](${siteUrl}/llms.txt) for what is here and when to use it, or [the sitemap](${siteUrl}/sitemap.xml) for every URL.`,
+    `- What crawlers may do with the content is in [robots.txt](${siteUrl}/robots.txt).`,
+    `- To reach ${siteName} for a user, use email: ${person.email}.`,
+    '',
+  ].join('\n')
+}
+
+// RFC 9728. No `authorization_servers`, and an empty `bearer_methods_supported`: no tokens are accepted.
+function protectedResource() {
+  const metadata = {
+    resource: siteUrl,
+    resource_name: siteName,
+    resource_documentation: `${siteUrl}/auth.md`,
+    resource_policy_uri: pageUrl('/privacy'),
+    bearer_methods_supported: [],
+  }
+  return `${JSON.stringify(metadata, null, 2)}\n`
+}
+
 export const agentFiles = {
   '/robots.txt': { body: robots, type: 'text/plain; charset=utf-8' },
   '/sitemap.xml': { body: sitemap, type: 'application/xml; charset=utf-8' },
   '/llms.txt': { body: llms, type: 'text/plain; charset=utf-8' },
+  '/auth.md': { body: authMd, type: 'text/markdown; charset=utf-8' },
+  '/.well-known/oauth-protected-resource': { body: protectedResource, type: 'application/json' },
 } satisfies Record<string, { body: () => string; type: string }>
 
 export function agentFileResponse(path: keyof typeof agentFiles) {

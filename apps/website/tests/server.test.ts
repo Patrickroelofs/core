@@ -11,6 +11,8 @@ import { markdownNegotiation } from '../src/seo/markdown'
 const publicDir = mkdtempSync(path.join(tmpdir(), 'website-'))
 mkdirSync(path.join(publicDir, 'about'))
 mkdirSync(path.join(publicDir, 'assets'))
+mkdirSync(path.join(publicDir, '.well-known'))
+writeFileSync(path.join(publicDir, '.well-known/oauth-protected-resource'), '{}')
 writeFileSync(path.join(publicDir, 'about/index.html'), '<main>about</main>')
 writeFileSync(path.join(publicDir, 'about.md'), '# About\n')
 writeFileSync(path.join(publicDir, 'assets/app.js'), '')
@@ -90,6 +92,13 @@ describe('published files', () => {
     const res = await get(file, 'text/markdown')
     expect(res.status).toBe(200)
     expect(res.headers.get('x-passed-on')).toBe('1')
+  })
+
+  it('serves the extensionless metadata as JSON', async () => {
+    const res = await get('/.well-known/oauth-protected-resource')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('application/json')
+    expect(await res.text()).toBe('{}')
   })
 
   it('still negotiates markdown for a page', async () => {
