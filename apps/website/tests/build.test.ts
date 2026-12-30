@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -59,6 +60,21 @@ describe.runIf(existsSync(publicDir))('prerendered pages', () => {
     expect(read('sitemap.xml')).toContain('/privacy</loc>')
     expect(read('robots.txt')).toContain('Sitemap: ')
     expect(read('llms-full.txt')).toContain('url: https://patrickroelofs.com/contact')
+  })
+
+  it('publishes the agent skills index with digests that match the published files', () => {
+    const index = JSON.parse(read('.well-known/agent-skills/index.json'))
+    expect(index.$schema).toBe('https://schemas.agentskills.io/discovery/0.2.0/schema.json')
+    expect(index.skills.length).toBeGreaterThan(0)
+    for (const skill of index.skills) {
+      expect(skill.name).toMatch(/^(?=.{1,64}$)[a-z0-9]+(-[a-z0-9]+)*$/)
+      expect(skill.type).toBe('skill-md')
+      expect(skill.description.length).toBeGreaterThan(0)
+      expect(skill.description.length).toBeLessThanOrEqual(1024)
+      const artifact = read(skill.url)
+      expect(skill.digest).toBe(`sha256:${createHash('sha256').update(artifact).digest('hex')}`)
+      expect(artifact).toContain(`---\nname: ${skill.name}\ndescription: ${JSON.stringify(skill.description)}\n---\n`)
+    }
   })
 
   it('publishes everything the API catalog and the OpenAPI document point to', () => {

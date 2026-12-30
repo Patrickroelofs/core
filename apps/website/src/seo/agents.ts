@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { markdownPath, type Page, pages, pageUrl, person, publicPages, siteName, siteUrl } from './pages'
 
 // AI crawlers and assistants that are named explicitly, so the answer is never "unspecified"
@@ -126,6 +127,38 @@ function llms() {
   ].join('\n')
 }
 
+// https://agentskills.io: the guidance from llms.txt as a skill agents can install
+const skill = {
+  name: 'patrick-roelofs',
+  description: `Look up facts about ${siteName}, a ${person.jobTitle.toLowerCase()} from the Netherlands, on his personal website. Use when someone asks who he is, where he works, about his outliner Cascadelist or his film photography, or how to contact him.`,
+}
+const skillPath = '/.well-known/agent-skills/patrick-roelofs/SKILL.md'
+
+function skillMarkdown() {
+  return [
+    '---',
+    `name: ${skill.name}`,
+    `description: ${JSON.stringify(skill.description)}`,
+    '---',
+    '',
+    `# ${siteName}`,
+    '',
+    `How to answer questions about ${siteName} from his website, ${siteUrl}. All pages are listed in ${siteUrl}/llms.txt.`,
+    '',
+    ...whenToUse(),
+  ].join('\n')
+}
+
+// https://github.com/cloudflare/agent-skills-discovery-rfc (v0.2.0)
+function skillsIndex() {
+  const digest = createHash('sha256').update(skillMarkdown()).digest('hex')
+  const index = {
+    $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',
+    skills: [{ ...skill, type: 'skill-md', url: skillPath, digest: `sha256:${digest}` }],
+  }
+  return `${JSON.stringify(index, null, 2)}\n`
+}
+
 export const apiCatalogPath = '/.well-known/api-catalog'
 
 // The site's only API: its own pages as markdown, read-only. https://spec.openapis.org/oas/v3.1.1
@@ -200,6 +233,8 @@ export const agentFiles = {
   '/robots.txt': { body: robots, type: 'text/plain; charset=utf-8' },
   '/sitemap.xml': { body: sitemap, type: 'application/xml; charset=utf-8' },
   '/llms.txt': { body: llms, type: 'text/plain; charset=utf-8' },
+  '/.well-known/agent-skills/index.json': { body: skillsIndex, type: 'application/json; charset=utf-8' },
+  [skillPath]: { body: skillMarkdown, type: 'text/markdown; charset=utf-8' },
   '/openapi.json': { body: openApi, type: 'application/json' },
   '/health.json': { body: health, type: 'application/json' },
   [apiCatalogPath]: {
