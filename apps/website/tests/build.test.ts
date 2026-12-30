@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { publicPages } from '../src/seo/pages'
+import { agentSearch, publicPages } from '../src/seo/pages'
 
 // What a client without JavaScript gets: the prerendered files. `pnpm test` builds them first.
 const publicDir = path.resolve(import.meta.dirname, '../.output/public')
@@ -35,6 +35,15 @@ describe.runIf(existsSync(publicDir))('prerendered pages', () => {
 
   it.each(publicPages)('%s has a markdown copy', (page) => {
     expect(read(page === '/' ? 'index.md' : `${page.slice(1)}.md`)).toMatch(/^---\ntitle: /)
+  })
+
+  it.each(publicPages)('%s advertises the search endpoint in its HTML and markdown', (page) => {
+    const html = read(htmlFile(page))
+    const markdown = read(page === '/' ? 'index.md' : `${page.slice(1)}.md`)
+    for (const [key, value] of Object.entries(agentSearch)) {
+      expect(html).toContain(`<meta name="agent:${key}" content="${value}"/>`)
+      expect(markdown.split('\n---\n')[0]).toContain(`\n  ${key}: ${JSON.stringify(value)}`)
+    }
   })
 
   it('writes the search terms from the JSON-LD out on the homepage', () => {

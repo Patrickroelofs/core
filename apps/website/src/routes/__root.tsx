@@ -3,7 +3,7 @@
 import fontLatin from '@fontsource-variable/onest/files/onest-latin-wght-normal.woff2?url'
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
 import { SiteNav } from '../components/site-nav'
-import { siteName } from '../seo/pages'
+import { agentSearch, siteName } from '../seo/pages'
 import siteCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -16,6 +16,7 @@ export const Route = createRootRoute({
       { name: 'format-detection', content: 'telephone=no' },
       { name: 'apple-mobile-web-app-title', content: siteName },
       { title: siteName },
+      ...Object.entries(agentSearch).map(([key, content]) => ({ name: `agent:${key}`, content })),
     ],
     links: [
       // the latin subset is on every page: start it before the CSS has been parsed
