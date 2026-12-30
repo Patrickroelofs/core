@@ -93,13 +93,13 @@ export function markdownNegotiation(publicDir: string): Plugin {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next()
         const pathname = (req.url ?? '/').split('?')[0].replace(/(.)\/$/, '$1')
         // no file extension, so the static server can't know the content type
-        if (pathname === apiCatalogPath) {
-          const { body, type } = agentFiles[apiCatalogPath]
-          const catalog = Buffer.from(body())
-          res.setHeader('Content-Type', type)
-          res.setHeader('Content-Length', catalog.byteLength)
+        const agentFile = Object.entries(agentFiles).find(([file]) => file === pathname && !path.extname(file))?.[1]
+        if (agentFile) {
+          const contents = Buffer.from(agentFile.body())
+          res.setHeader('Content-Type', agentFile.type)
+          res.setHeader('Content-Length', contents.byteLength)
           res.setHeader('Link', discoveryLinks)
-          return res.end(req.method === 'HEAD' ? undefined : catalog)
+          return res.end(req.method === 'HEAD' ? undefined : contents)
         }
         const sendMarkdown = (pagePath: PagePath) => {
           const markdown = readFileSync(path.join(publicDir, markdownPath(pagePath)))

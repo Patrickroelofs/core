@@ -107,6 +107,13 @@ describe('published files', () => {
     expect(link).toContain('</.well-known/ai-catalog.json>; rel="ai-catalog"')
   })
 
+  it('serves the extensionless metadata as JSON', async () => {
+    const res = await get('/.well-known/oauth-protected-resource')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('application/json')
+    expect((await res.json()).bearer_methods_supported).toEqual([])
+  })
+
   it('still negotiates markdown for a page', async () => {
     const markdown = await get('/about', 'text/markdown')
     expect(markdown.status).toBe(200)
