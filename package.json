@@ -1,7 +1,7 @@
 {
   "name": "core",
   "private": true,
-  "packageManager": "pnpm@11.22.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "pnpm --filter website dev",
     "build": "pnpm -r build",
@@ -13,11 +13,11 @@
     "start": "pnpm --filter website start"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "@playwright/test": "^1.64.1",
-    "typescript": "^5.9.0"
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "^1.66.1",
+    "typescript": "^7.1.2"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.22.0"
   }
 }
