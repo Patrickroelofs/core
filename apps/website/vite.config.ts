@@ -10,6 +10,7 @@ import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 import { agentFiles } from './src/seo/agents'
 import { markdownHooks, markdownNegotiation } from './src/seo/markdown'
+import { mcpServer } from './src/seo/mcp'
 import { ogImagePath, publicPages } from './src/seo/pages'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -32,7 +33,8 @@ function staticRoutes(dir: string) {
 
 export default defineConfig({
   plugins: [
-    // before nitro, whose preview middleware answers every request
+    // before nitro, whose preview middleware answers every request, and MCP before the markdown 404s
+    mcpServer(path.join(dirname, '.output/public')),
     markdownNegotiation(path.join(dirname, '.output/public')),
     redact(),
     tanstackStart({ router: { routeFileIgnorePattern: hiddenRoutes.source } }),
@@ -62,5 +64,7 @@ export default defineConfig({
     port: Number(process.env.PORT) || 3000,
     strictPort: true,
     allowedHosts: ['.patrickroelofs.com'],
+    // Vite's own CORS handler would answer the preflights for /mcp, and refuse them
+    cors: false,
   },
 })
