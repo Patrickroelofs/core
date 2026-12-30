@@ -28,6 +28,7 @@ const sections: { id: string; title: string; tone: Tone; lead: ReactNode; body: 
     body: [
       'The pages do not set cookies and do not use local storage. There are no analytics scripts, tracking pixels, embedded videos or social media widgets. Fonts and images are served from this website itself, not from another company.',
       'The website is delivered through Cloudflare. Like any web server, Cloudflare processes technical data about each request, such as your IP address, your browser and the page you asked for, to deliver the page and to protect the website against abuse. I do not use that data to identify visitors.',
+      'AI assistants can also read and search these pages through an MCP endpoint, at patrickroelofs.com/mcp. It only returns what is already public here, and it does not store the questions it receives.',
     ],
   },
   {

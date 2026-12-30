@@ -9,12 +9,16 @@ Components live in `apps/website/src/components/ui/<name>/`. Style with Tailwind
 ## Checks
 
 - `pnpm check` (Biome) and `pnpm typecheck` must pass.
-- `pnpm test` builds the website and runs Vitest (`apps/website/tests`): the SEO modules, the preview-server middleware and the prerendered output. Every public page needs at least 500 characters of text inside `<main>`.
+- `pnpm test` builds the website and runs Vitest (`apps/website/tests`): the SEO modules, the preview-server middleware (including the MCP server) and the prerendered output. Every public page needs at least 500 characters of text inside `<main>`.
 - PRs that change `packages/theme` or `apps/website` get a demo recorded with the `record-pr-demo` skill.
 
 ## SEO
 
 Page titles, descriptions and Open Graph images come from `apps/website/src/seo/pages.ts`. Add new pages there and set the route's `head: () => seo('/path')`; the OG image (`/og/<path>.png`) is rendered with satori and prerendered at build. Tags use absolute URLs on `VITE_SITE_URL` (build-time, defaults to `https://patrickroelofs.com`); set it per deploy, e.g. `VITE_SITE_URL=https://v2.patrickroelofs.com`.
+
+## MCP server
+
+`apps/website/src/seo/mcp.ts` adds a read-only MCP server at `/mcp` to the preview server (list, read and search the markdown copies), its Server Card at `/mcp/server-card` and the catalog that points to it, `/.well-known/ai-catalog.json`; raise `version` there when the tools change.
 
 ## Agents (GEO)
 

@@ -12,7 +12,7 @@ export function Intro() {
       </Title>
       <Typography weight="medium">
         patrickroelofs.com
-        <br /> Last updated 14 November 2026
+        <br /> Last updated 30 December 2026
       </Typography>
     </div>
   )
