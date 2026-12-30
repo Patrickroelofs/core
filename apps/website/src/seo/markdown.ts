@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import path from 'node:path'
 import TurndownService from 'turndown'
 import type { Plugin } from 'vite'
-import { notFoundMarkdown } from './agents'
+import { agentFiles, apiCatalogPath, notFoundMarkdown } from './agents'
 import { markdownPath, type Page, type PagePath, pages, pageTitle, pageUrl, publicPages, siteUrl } from './pages'
 
 const turndown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' })
@@ -77,7 +77,11 @@ function isPublished(publicDir: string, pathname: string) {
   )
 }
 
-const discoveryLinks = ['</sitemap.xml>; rel="sitemap"', '</llms.txt>; rel="describedby"; type="text/plain"']
+const discoveryLinks = [
+  '</sitemap.xml>; rel="sitemap"',
+  '</llms.txt>; rel="describedby"; type="text/plain"',
+  `<${apiCatalogPath}>; rel="api-catalog"; type="application/linkset+json"`,
+]
 
 /** `vite preview` is the production server: content negotiation and `Link` headers live here. */
 export function markdownNegotiation(publicDir: string): Plugin {
@@ -87,6 +91,15 @@ export function markdownNegotiation(publicDir: string): Plugin {
       server.middlewares.use((req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next()
         const pathname = (req.url ?? '/').split('?')[0].replace(/(.)\/$/, '$1')
+        // no file extension, so the static server can't know the content type
+        if (pathname === apiCatalogPath) {
+          const { body, type } = agentFiles[apiCatalogPath]
+          const catalog = Buffer.from(body())
+          res.setHeader('Content-Type', type)
+          res.setHeader('Content-Length', catalog.byteLength)
+          res.setHeader('Link', discoveryLinks)
+          return res.end(req.method === 'HEAD' ? undefined : catalog)
+        }
         const sendMarkdown = (pagePath: PagePath) => {
           const markdown = readFileSync(path.join(publicDir, markdownPath(pagePath)))
           res.setHeader('Content-Type', 'text/markdown; charset=utf-8')

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { publicPages } from '../src/seo/pages'
+import { markdownPath, publicPages, siteUrl } from '../src/seo/pages'
 
 // What a client without JavaScript gets: the prerendered files. `pnpm test` builds them first.
 const publicDir = path.resolve(import.meta.dirname, '../.output/public')
@@ -59,5 +59,17 @@ describe.runIf(existsSync(publicDir))('prerendered pages', () => {
     expect(read('sitemap.xml')).toContain('/privacy</loc>')
     expect(read('robots.txt')).toContain('Sitemap: ')
     expect(read('llms-full.txt')).toContain('url: https://patrickroelofs.com/contact')
+  })
+
+  it('publishes everything the API catalog and the OpenAPI document point to', () => {
+    const [api] = JSON.parse(read('.well-known/api-catalog')).linkset
+    expect(api.anchor).toBe(`${siteUrl}/`)
+    for (const relation of ['service-desc', 'service-doc', 'status']) {
+      expect(api[relation]).toHaveLength(1)
+      expect(read(api[relation][0].href.slice(siteUrl.length + 1))).not.toBe('')
+    }
+    const paths = Object.keys(JSON.parse(read('openapi.json')).paths)
+    expect(paths).toEqual(expect.arrayContaining(publicPages.map(markdownPath)))
+    for (const file of paths) expect(read(file.slice(1))).not.toBe('')
   })
 })
