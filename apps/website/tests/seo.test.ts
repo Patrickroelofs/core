@@ -89,6 +89,16 @@ describe('sitemap.xml', () => {
   })
 })
 
+describe('poppy.json', () => {
+  it('offers only the website, on the host that serves it', () => {
+    expect(JSON.parse(agentFiles['/.well-known/poppy.json'].body())).toEqual({
+      protocol_version: '1.0',
+      organization: { name: 'Patrick Roelofs', domain: new URL(siteUrl).host },
+      web: {},
+    })
+  })
+})
+
 describe('markdown 404', () => {
   const body = notFoundMarkdown('/nope')
 

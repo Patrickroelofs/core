@@ -60,4 +60,9 @@ describe.runIf(existsSync(publicDir))('prerendered pages', () => {
     expect(read('robots.txt')).toContain('Sitemap: ')
     expect(read('llms-full.txt')).toContain('url: https://patrickroelofs.com/contact')
   })
+
+  it('publishes the Personal Agent Protocol manifest and no sign-in metadata', () => {
+    expect(JSON.parse(read('.well-known/poppy.json')).protocol_version).toBe('1.0')
+    expect(existsSync(path.join(publicDir, '.well-known/oauth-protected-resource'))).toBe(false)
+  })
 })

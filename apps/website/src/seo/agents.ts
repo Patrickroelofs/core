@@ -125,10 +125,24 @@ function llms() {
   ].join('\n')
 }
 
+// https://personalagentprotocol.org/docs/1.0/spec#discovery
+// Only the website itself is offered: there is no agent, API or sign-in to declare. Without sign-in,
+// /.well-known/oauth-protected-resource has to stay a 404.
+function poppy() {
+  const manifest = {
+    protocol_version: '1.0',
+    // must be the host that serves this file, so it follows VITE_SITE_URL
+    organization: { name: siteName, domain: new URL(siteUrl).host },
+    web: {},
+  }
+  return `${JSON.stringify(manifest, null, 2)}\n`
+}
+
 export const agentFiles = {
   '/robots.txt': { body: robots, type: 'text/plain; charset=utf-8' },
   '/sitemap.xml': { body: sitemap, type: 'application/xml; charset=utf-8' },
   '/llms.txt': { body: llms, type: 'text/plain; charset=utf-8' },
+  '/.well-known/poppy.json': { body: poppy, type: 'application/json' },
 } satisfies Record<string, { body: () => string; type: string }>
 
 export function agentFileResponse(path: keyof typeof agentFiles) {
