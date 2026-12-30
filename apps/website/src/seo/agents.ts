@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { markdownPath, type Page, pages, pageUrl, person, publicPages, siteName, siteUrl } from './pages'
 
 // AI crawlers and assistants that are named explicitly, so the answer is never "unspecified"
@@ -69,7 +70,8 @@ function whenToUse() {
     '',
     '**How to use it**',
     '',
-    '- There is no API, account or form. Everything is a public `GET`, and nothing needs JavaScript.',
+    '- There is no account, key or form. Everything is a public `GET`, and nothing needs JavaScript.',
+    `- The markdown files are described as a read-only API in [OpenAPI](${siteUrl}/openapi.json), listed in the [API catalog](${siteUrl}${apiCatalogPath}).`,
     `- Fetch the markdown, not the HTML: \`${siteUrl}${markdownPath('/about')}\`, or the page URL with \`Accept: text/markdown\`. For everything in one request, fetch \`${siteUrl}/llms-full.txt\`.`,
     '- In a browser with WebMCP, every page registers tools: `list_pages`, `read_page`, `open_page` and `get_contact_details`.',
     '- Cite the page URL without `.md` (the `url` field at the top of every markdown file).',
@@ -126,10 +128,120 @@ function llms() {
   ].join('\n')
 }
 
+// https://agentskills.io: the guidance from llms.txt as a skill agents can install
+const skill = {
+  name: 'patrick-roelofs',
+  description: `Look up facts about ${siteName}, a ${person.jobTitle.toLowerCase()} from the Netherlands, on his personal website. Use when someone asks who he is, where he works, about his outliner Cascadelist or his film photography, or how to contact him.`,
+}
+const skillPath = '/.well-known/agent-skills/patrick-roelofs/SKILL.md'
+
+function skillMarkdown() {
+  return [
+    '---',
+    `name: ${skill.name}`,
+    `description: ${JSON.stringify(skill.description)}`,
+    '---',
+    '',
+    `# ${siteName}`,
+    '',
+    `How to answer questions about ${siteName} from his website, ${siteUrl}. All pages are listed in ${siteUrl}/llms.txt.`,
+    '',
+    ...whenToUse(),
+  ].join('\n')
+}
+
+// https://github.com/cloudflare/agent-skills-discovery-rfc (v0.2.0)
+function skillsIndex() {
+  const digest = createHash('sha256').update(skillMarkdown()).digest('hex')
+  const index = {
+    $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',
+    skills: [{ ...skill, type: 'skill-md', url: skillPath, digest: `sha256:${digest}` }],
+  }
+  return `${JSON.stringify(index, null, 2)}\n`
+}
+
+export const apiCatalogPath = '/.well-known/api-catalog'
+
+// The site's only API: its own pages as markdown, read-only. https://spec.openapis.org/oas/v3.1.1
+function openApi() {
+  const get = (operationId: string, summary: string, type: string, description?: string) => ({
+    get: {
+      operationId,
+      summary,
+      ...(description ? { description } : {}),
+      responses: { '200': { description: 'OK', content: { [type]: { schema: { type: 'string' } } } } },
+    },
+  })
+  const pagePaths = publicPages.map((path) => {
+    const page: Page = pages[path]
+    const id = markdownPath(path).slice(1, -3).replace(/\W+/g, '-')
+    return [markdownPath(path), get(`get-${id}`, `${page.title}, as markdown`, 'text/markdown', page.description)]
+  })
+  const document = {
+    openapi: '3.1.1',
+    info: {
+      title: `${siteName} content API`,
+      version: '1.0.0',
+      description: `Read-only access to every public page of ${siteUrl} as markdown. No authentication.`,
+      contact: { name: siteName, email: person.email, url: pageUrl('/contact') },
+    },
+    servers: [{ url: siteUrl }],
+    security: [],
+    paths: {
+      ...Object.fromEntries(pagePaths),
+      '/llms.txt': get('get-llms', 'What this site is, when to use it and its list of pages', 'text/plain'),
+      '/llms-full.txt': get('get-llms-full', 'Every public page in one markdown file', 'text/plain'),
+      '/health.json': {
+        get: {
+          operationId: 'get-health',
+          summary: 'Whether the site is being served',
+          responses: {
+            '200': {
+              description: 'The site is up',
+              content: {
+                'application/json': {
+                  schema: { type: 'object', required: ['status'], properties: { status: { const: 'pass' } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  }
+  return `${JSON.stringify(document, null, 2)}\n`
+}
+
+// static, like everything here: an answer at all is what says the site is up
+const health = () => `${JSON.stringify({ status: 'pass' })}\n`
+
+// https://www.rfc-editor.org/rfc/rfc9727, in the linkset format of RFC 9264
+function apiCatalog() {
+  const document = {
+    linkset: [
+      {
+        anchor: `${siteUrl}/`,
+        'service-desc': [{ href: `${siteUrl}/openapi.json`, type: 'application/json' }],
+        'service-doc': [{ href: `${siteUrl}/llms.txt`, type: 'text/plain' }],
+        status: [{ href: `${siteUrl}/health.json`, type: 'application/json' }],
+      },
+    ],
+  }
+  return `${JSON.stringify(document, null, 2)}\n`
+}
+
 export const agentFiles = {
   '/robots.txt': { body: robots, type: 'text/plain; charset=utf-8' },
   '/sitemap.xml': { body: sitemap, type: 'application/xml; charset=utf-8' },
   '/llms.txt': { body: llms, type: 'text/plain; charset=utf-8' },
+  '/.well-known/agent-skills/index.json': { body: skillsIndex, type: 'application/json; charset=utf-8' },
+  [skillPath]: { body: skillMarkdown, type: 'text/markdown; charset=utf-8' },
+  '/openapi.json': { body: openApi, type: 'application/json' },
+  '/health.json': { body: health, type: 'application/json' },
+  [apiCatalogPath]: {
+    body: apiCatalog,
+    type: 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
+  },
 } satisfies Record<string, { body: () => string; type: string }>
 
 export function agentFileResponse(path: keyof typeof agentFiles) {
