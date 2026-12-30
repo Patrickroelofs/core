@@ -82,6 +82,25 @@ describe('llms.txt', () => {
   })
 })
 
+describe('auth.md', () => {
+  const authMd = agentFiles['/auth.md'].body()
+  const metadata = JSON.parse(agentFiles['/.well-known/oauth-protected-resource'].body())
+
+  it('has an H1 with auth.md and says that no registration is needed', () => {
+    expect(authMd).toMatch(/^# .*auth\.md\n/)
+    expect(authMd).toContain('you do not need to register')
+  })
+
+  it('has protected resource metadata that points to it and accepts no tokens', () => {
+    expect(metadata).toMatchObject({
+      resource: siteUrl,
+      resource_documentation: `${siteUrl}/auth.md`,
+      bearer_methods_supported: [],
+    })
+    expect(metadata).not.toHaveProperty('authorization_servers')
+  })
+})
+
 describe('sitemap.xml', () => {
   it('lists every public page', () => {
     const sitemap = agentFiles['/sitemap.xml'].body()

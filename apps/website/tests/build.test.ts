@@ -59,12 +59,17 @@ describe.runIf(existsSync(publicDir))('prerendered pages', () => {
     expect(read('llms.txt')).toContain('**When to use this site**')
     expect(read('sitemap.xml')).toContain('/privacy</loc>')
     expect(read('robots.txt')).toContain('Sitemap: ')
+    expect(read('auth.md')).toMatch(/^# .*auth\.md\n/)
+    expect(JSON.parse(read('.well-known/oauth-protected-resource')).resource).toBe('https://patrickroelofs.com')
     expect(read('llms-full.txt')).toContain('url: https://patrickroelofs.com/contact')
   })
 
-  it('publishes the Personal Agent Protocol manifest and no sign-in metadata', () => {
-    expect(JSON.parse(read('.well-known/poppy.json')).protocol_version).toBe('1.0')
-    expect(existsSync(path.join(publicDir, '.well-known/oauth-protected-resource'))).toBe(false)
+  it('publishes the Personal Agent Protocol manifest, with metadata that offers no sign-in', () => {
+    const manifest = JSON.parse(read('.well-known/poppy.json'))
+    expect(manifest.protocol_version).toBe('1.0')
+    const metadata = JSON.parse(read('.well-known/oauth-protected-resource'))
+    expect(metadata.resource).toBe(`https://${manifest.organization.domain}`)
+    expect(metadata).not.toHaveProperty('authorization_servers')
   })
 
   it('publishes the agent skills index with digests that match the published files', () => {
