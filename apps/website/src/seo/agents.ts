@@ -128,6 +128,26 @@ function llms() {
   ].join('\n')
 }
 
+// https://personalagentprotocol.org/docs/1.0/spec#discovery
+// Only the website and its read-only markdown API: there is no agent or sign-in to declare. No
+// sign-in means that protectedResource() below lists no authorization servers.
+function poppy() {
+  const manifest = {
+    protocol_version: '1.0',
+    // must be the host that serves this file, so it follows VITE_SITE_URL
+    organization: { name: siteName, domain: new URL(siteUrl).host },
+    web: {},
+    apis: [
+      {
+        type: 'openapi',
+        url: `${siteUrl}/openapi.json`,
+        description: `Every public page about ${siteName} as markdown, read-only`,
+      },
+    ],
+  }
+  return `${JSON.stringify(manifest, null, 2)}\n`
+}
+
 // https://github.com/workos/auth.md: how agents register. The site is static files without accounts,
 // so this says that no registration is needed. Do not name endpoints here, or publish
 // /.well-known/oauth-authorization-server, until something answers at them.
@@ -322,6 +342,7 @@ export const agentFiles = {
   '/sitemap.xml': { body: sitemap, type: 'application/xml; charset=utf-8' },
   '/llms.txt': { body: llms, type: 'text/plain; charset=utf-8' },
   '/.well-known/ai-catalog.json': { body: aiCatalog, type: 'application/ai-catalog+json' },
+  '/.well-known/poppy.json': { body: poppy, type: 'application/json' },
   '/auth.md': { body: authMd, type: 'text/markdown; charset=utf-8' },
   '/.well-known/oauth-protected-resource': { body: protectedResource, type: 'application/json' },
   '/.well-known/agent-skills/index.json': { body: skillsIndex, type: 'application/json; charset=utf-8' },

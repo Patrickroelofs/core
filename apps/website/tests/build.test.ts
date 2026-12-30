@@ -66,6 +66,14 @@ describe.runIf(existsSync(publicDir))('prerendered pages', () => {
     expect(read('.well-known/agent-skills/patrick-roelofs/SKILL.md')).toContain('name: patrick-roelofs')
   })
 
+  it('publishes the Personal Agent Protocol manifest, with metadata that offers no sign-in', () => {
+    const manifest = JSON.parse(read('.well-known/poppy.json'))
+    expect(manifest.protocol_version).toBe('1.0')
+    const metadata = JSON.parse(read('.well-known/oauth-protected-resource'))
+    expect(metadata.resource).toBe(`https://${manifest.organization.domain}`)
+    expect(metadata).not.toHaveProperty('authorization_servers')
+  })
+
   it('publishes the agent skills index with digests that match the published files', () => {
     const index = JSON.parse(read('.well-known/agent-skills/index.json'))
     expect(index.$schema).toBe('https://schemas.agentskills.io/discovery/0.2.0/schema.json')
