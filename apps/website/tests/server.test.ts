@@ -11,8 +11,6 @@ import { markdownNegotiation } from '../src/seo/markdown'
 const publicDir = mkdtempSync(path.join(tmpdir(), 'website-'))
 mkdirSync(path.join(publicDir, 'about'))
 mkdirSync(path.join(publicDir, 'assets'))
-mkdirSync(path.join(publicDir, '.well-known'))
-writeFileSync(path.join(publicDir, '.well-known/oauth-protected-resource'), '{}')
 writeFileSync(path.join(publicDir, 'about/index.html'), '<main>about</main>')
 writeFileSync(path.join(publicDir, 'about.md'), '# About\n')
 writeFileSync(path.join(publicDir, 'assets/app.js'), '')
@@ -98,7 +96,7 @@ describe('published files', () => {
     const res = await get('/.well-known/oauth-protected-resource')
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('application/json')
-    expect(await res.text()).toBe('{}')
+    expect((await res.json()).bearer_methods_supported).toEqual([])
   })
 
   it('still negotiates markdown for a page', async () => {
@@ -109,5 +107,26 @@ describe('published files', () => {
     const html = await get('/about/', 'text/html')
     expect(html.headers.get('x-passed-on')).toBe('1')
     expect(html.headers.get('link')).toContain('</about.md>; rel="alternate"; type="text/markdown"')
+  })
+})
+
+describe('API catalog', () => {
+  const type = 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'
+
+  it('is served as a linkset, whatever is accepted', async () => {
+    for (const accept of [undefined, 'text/markdown', 'application/linkset+json']) {
+      const res = await get('/.well-known/api-catalog', accept)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toBe(type)
+      expect((await res.json()).linkset).toHaveLength(1)
+    }
+  })
+
+  it('answers HEAD with the api-catalog link relation', async () => {
+    const res = await get('/.well-known/api-catalog', undefined, 'HEAD')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe(type)
+    expect(res.headers.get('link')).toContain('</.well-known/api-catalog>; rel="api-catalog"')
+    expect(await res.text()).toBe('')
   })
 })

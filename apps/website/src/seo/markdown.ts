@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import path from 'node:path'
 import TurndownService from 'turndown'
 import type { Plugin } from 'vite'
-import { agentFiles, notFoundMarkdown } from './agents'
+import { agentFiles, apiCatalogPath, notFoundMarkdown } from './agents'
 import { markdownPath, type Page, type PagePath, pages, pageTitle, pageUrl, publicPages, siteUrl } from './pages'
 
 const turndown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' })
@@ -77,7 +77,11 @@ function isPublished(publicDir: string, pathname: string) {
   )
 }
 
-const discoveryLinks = ['</sitemap.xml>; rel="sitemap"', '</llms.txt>; rel="describedby"; type="text/plain"']
+const discoveryLinks = [
+  '</sitemap.xml>; rel="sitemap"',
+  '</llms.txt>; rel="describedby"; type="text/plain"',
+  `<${apiCatalogPath}>; rel="api-catalog"; type="application/linkset+json"`,
+]
 
 /** `vite preview` is the production server: content negotiation and `Link` headers live here. */
 export function markdownNegotiation(publicDir: string): Plugin {
@@ -87,6 +91,15 @@ export function markdownNegotiation(publicDir: string): Plugin {
       server.middlewares.use((req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next()
         const pathname = (req.url ?? '/').split('?')[0].replace(/(.)\/$/, '$1')
+        // no file extension, so the static server can't know the content type
+        const agentFile = Object.entries(agentFiles).find(([file]) => file === pathname && !path.extname(file))?.[1]
+        if (agentFile) {
+          const contents = Buffer.from(agentFile.body())
+          res.setHeader('Content-Type', agentFile.type)
+          res.setHeader('Content-Length', contents.byteLength)
+          res.setHeader('Link', discoveryLinks)
+          return res.end(req.method === 'HEAD' ? undefined : contents)
+        }
         const sendMarkdown = (pagePath: PagePath) => {
           const markdown = readFileSync(path.join(publicDir, markdownPath(pagePath)))
           res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
@@ -99,15 +112,7 @@ export function markdownNegotiation(publicDir: string): Plugin {
         const direct = publicPages.find((p) => markdownPath(p) === pathname)
         const pagePath = direct ?? publicPages.find((p) => p === pathname)
         if (!pagePath || !existsSync(path.join(publicDir, markdownPath(pagePath)))) {
-          if (isPublished(publicDir, pathname)) {
-            // the static server derives the type from the extension, which `.well-known` files lack
-            const agentFile = Object.entries(agentFiles).find(([file]) => file === pathname && !path.extname(file))
-            if (!agentFile) return next()
-            const contents = readFileSync(path.join(publicDir, pathname))
-            res.setHeader('Content-Type', agentFile[1].type)
-            res.setHeader('Content-Length', contents.byteLength)
-            return res.end(req.method === 'HEAD' ? undefined : contents)
-          }
+          if (isPublished(publicDir, pathname)) return next()
           // nothing is published here: a 404 an agent can read, or the designed 404 page
           const wantsMarkdown = /\btext\/markdown\b/.test(req.headers.accept ?? '')
           const page = path.join(publicDir, '404.html')
