@@ -117,3 +117,24 @@ describe('published files', () => {
     expect(html.headers.get('link')).toContain('</about.md>; rel="alternate"; type="text/markdown"')
   })
 })
+
+describe('API catalog', () => {
+  const type = 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'
+
+  it('is served as a linkset, whatever is accepted', async () => {
+    for (const accept of [undefined, 'text/markdown', 'application/linkset+json']) {
+      const res = await get('/.well-known/api-catalog', accept)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toBe(type)
+      expect((await res.json()).linkset).toHaveLength(1)
+    }
+  })
+
+  it('answers HEAD with the api-catalog link relation', async () => {
+    const res = await get('/.well-known/api-catalog', undefined, 'HEAD')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe(type)
+    expect(res.headers.get('link')).toContain('</.well-known/api-catalog>; rel="api-catalog"')
+    expect(await res.text()).toBe('')
+  })
+})
