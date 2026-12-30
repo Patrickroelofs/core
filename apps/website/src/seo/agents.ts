@@ -212,6 +212,51 @@ function skillMarkdown() {
   ].join('\n')
 }
 
+// https://agenticresourcediscovery.org/spec: only list what exists. There is no MCP server or A2A agent.
+function aiCatalog() {
+  const domain = new URL(siteUrl).hostname
+  const catalog = {
+    specVersion: '0.9',
+    host: {
+      displayName: siteName,
+      identifier: domain,
+      documentationUrl: `${siteUrl}/llms.txt`,
+      logoUrl: `${siteUrl}/icon-512.png`,
+    },
+    entries: [
+      {
+        identifier: `urn:air:${domain}:${skill.name}:skill`,
+        displayName: `About ${siteName}`,
+        type: 'application/agent-skills+md',
+        url: `${siteUrl}${skillPath}`,
+        description: skill.description,
+        tags: ['portfolio', 'frontend development', 'ux design', 'film photography'],
+        representativeQueries: [
+          `who is ${siteName} and where does he work`,
+          `what experience does the frontend developer ${siteName} have`,
+          'what is the Cascadelist outliner and who makes it',
+          `show me film photographs by ${siteName}`,
+          `how do I contact ${siteName}`,
+        ],
+      },
+      {
+        identifier: `urn:air:${domain}:content:api`,
+        displayName: `${siteName} content API`,
+        type: 'application/vnd.oai.openapi+json',
+        url: `${siteUrl}/openapi.json`,
+        description: `Read-only access to every public page of ${siteUrl} as markdown. No authentication.`,
+        tags: ['openapi', 'markdown', 'read-only'],
+        representativeQueries: [
+          `get the pages of ${domain} as markdown`,
+          `fetch the full text of ${siteName}'s website in one request`,
+          `is there an API for ${siteName}'s website`,
+        ],
+      },
+    ],
+  }
+  return `${JSON.stringify(catalog, null, 2)}\n`
+}
+
 // https://github.com/cloudflare/agent-skills-discovery-rfc (v0.2.0)
 function skillsIndex() {
   const digest = createHash('sha256').update(skillMarkdown()).digest('hex')
@@ -296,6 +341,7 @@ export const agentFiles = {
   '/robots.txt': { body: robots, type: 'text/plain; charset=utf-8' },
   '/sitemap.xml': { body: sitemap, type: 'application/xml; charset=utf-8' },
   '/llms.txt': { body: llms, type: 'text/plain; charset=utf-8' },
+  '/.well-known/ai-catalog.json': { body: aiCatalog, type: 'application/ai-catalog+json' },
   '/.well-known/poppy.json': { body: poppy, type: 'application/json' },
   '/auth.md': { body: authMd, type: 'text/markdown; charset=utf-8' },
   '/.well-known/oauth-protected-resource': { body: protectedResource, type: 'application/json' },

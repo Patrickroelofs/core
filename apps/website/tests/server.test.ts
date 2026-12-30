@@ -15,6 +15,8 @@ writeFileSync(path.join(publicDir, 'about/index.html'), '<main>about</main>')
 writeFileSync(path.join(publicDir, 'about.md'), '# About\n')
 writeFileSync(path.join(publicDir, 'assets/app.js'), '')
 writeFileSync(path.join(publicDir, 'llms.txt'), '# Patrick Roelofs\n')
+mkdirSync(path.join(publicDir, '.well-known'))
+writeFileSync(path.join(publicDir, '.well-known/ai-catalog.json'), '{}')
 writeFileSync(path.join(publicDir, '404.html'), '<main>404 page</main>')
 
 let server: Server
@@ -90,6 +92,19 @@ describe('published files', () => {
     const res = await get(file, 'text/markdown')
     expect(res.status).toBe(200)
     expect(res.headers.get('x-passed-on')).toBe('1')
+  })
+
+  it.each(['GET', 'HEAD'])('serves the AI catalog on %s with its media type, to any origin', async (method) => {
+    const res = await get('/.well-known/ai-catalog.json', 'text/markdown', method)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('application/ai-catalog+json')
+    expect(res.headers.get('access-control-allow-origin')).toBe('*')
+    expect(await res.text()).toBe(method === 'HEAD' ? '' : '{}')
+  })
+
+  it('advertises the AI catalog on pages', async () => {
+    const link = (await get('/about', 'text/html')).headers.get('link')
+    expect(link).toContain('</.well-known/ai-catalog.json>; rel="ai-catalog"')
   })
 
   it('serves the extensionless metadata as JSON', async () => {

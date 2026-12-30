@@ -80,6 +80,7 @@ function isPublished(publicDir: string, pathname: string) {
 const discoveryLinks = [
   '</sitemap.xml>; rel="sitemap"',
   '</llms.txt>; rel="describedby"; type="text/plain"',
+  '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/ai-catalog+json"',
   `<${apiCatalogPath}>; rel="api-catalog"; type="application/linkset+json"`,
 ]
 
@@ -108,6 +109,15 @@ export function markdownNegotiation(publicDir: string): Plugin {
           // a rough estimate: about four characters per token
           res.setHeader('x-markdown-tokens', Math.ceil(markdown.byteLength / 4))
           res.end(req.method === 'HEAD' ? undefined : markdown)
+        }
+        // the static server would guess the media type from the extension, and sends no CORS header
+        const wellKnown = Object.entries(agentFiles).find(([p]) => p.startsWith('/.well-known/') && p === pathname)
+        if (wellKnown && existsSync(path.join(publicDir, pathname))) {
+          const body = readFileSync(path.join(publicDir, pathname))
+          res.setHeader('Content-Type', wellKnown[1].type)
+          res.setHeader('Content-Length', body.byteLength)
+          res.setHeader('Access-Control-Allow-Origin', '*')
+          return res.end(req.method === 'HEAD' ? undefined : body)
         }
         const direct = publicPages.find((p) => markdownPath(p) === pathname)
         const pagePath = direct ?? publicPages.find((p) => p === pathname)

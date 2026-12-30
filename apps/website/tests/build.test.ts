@@ -62,6 +62,8 @@ describe.runIf(existsSync(publicDir))('prerendered pages', () => {
     expect(read('auth.md')).toMatch(/^# .*auth\.md\n/)
     expect(JSON.parse(read('.well-known/oauth-protected-resource')).resource).toBe('https://patrickroelofs.com')
     expect(read('llms-full.txt')).toContain('url: https://patrickroelofs.com/contact')
+    expect(JSON.parse(read('.well-known/ai-catalog.json')).entries).toHaveLength(2)
+    expect(read('.well-known/agent-skills/patrick-roelofs/SKILL.md')).toContain('name: patrick-roelofs')
   })
 
   it('publishes the Personal Agent Protocol manifest, with metadata that offers no sign-in', () => {
