@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import path from 'node:path'
 import TurndownService from 'turndown'
 import type { Plugin } from 'vite'
-import { notFoundMarkdown } from './agents'
+import { agentFiles, notFoundMarkdown } from './agents'
 import { markdownPath, type Page, type PagePath, pages, pageTitle, pageUrl, publicPages, siteUrl } from './pages'
 
 const turndown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' })
@@ -77,7 +77,11 @@ function isPublished(publicDir: string, pathname: string) {
   )
 }
 
-const discoveryLinks = ['</sitemap.xml>; rel="sitemap"', '</llms.txt>; rel="describedby"; type="text/plain"']
+const discoveryLinks = [
+  '</sitemap.xml>; rel="sitemap"',
+  '</llms.txt>; rel="describedby"; type="text/plain"',
+  '</.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/ai-catalog+json"',
+]
 
 /** `vite preview` is the production server: content negotiation and `Link` headers live here. */
 export function markdownNegotiation(publicDir: string): Plugin {
@@ -95,6 +99,15 @@ export function markdownNegotiation(publicDir: string): Plugin {
           // a rough estimate: about four characters per token
           res.setHeader('x-markdown-tokens', Math.ceil(markdown.byteLength / 4))
           res.end(req.method === 'HEAD' ? undefined : markdown)
+        }
+        // the static server would guess the media type from the extension, and sends no CORS header
+        const wellKnown = Object.entries(agentFiles).find(([p]) => p.startsWith('/.well-known/') && p === pathname)
+        if (wellKnown && existsSync(path.join(publicDir, pathname))) {
+          const body = readFileSync(path.join(publicDir, pathname))
+          res.setHeader('Content-Type', wellKnown[1].type)
+          res.setHeader('Content-Length', body.byteLength)
+          res.setHeader('Access-Control-Allow-Origin', '*')
+          return res.end(req.method === 'HEAD' ? undefined : body)
         }
         const direct = publicPages.find((p) => markdownPath(p) === pathname)
         const pagePath = direct ?? publicPages.find((p) => p === pathname)

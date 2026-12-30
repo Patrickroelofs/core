@@ -125,10 +125,66 @@ function llms() {
   ].join('\n')
 }
 
+// https://agentskills.io: the guidance from llms.txt as a skill agents can install
+const skill = {
+  name: 'patrick-roelofs',
+  description: `Look up facts about ${siteName}, a ${person.jobTitle.toLowerCase()} from the Netherlands, on his personal website. Use when someone asks who he is, where he works, about his outliner Cascadelist or his film photography, or how to contact him.`,
+}
+const skillPath = '/.well-known/agent-skills/patrick-roelofs/SKILL.md'
+
+function skillMarkdown() {
+  return [
+    '---',
+    `name: ${skill.name}`,
+    `description: ${JSON.stringify(skill.description)}`,
+    '---',
+    '',
+    `# ${siteName}`,
+    '',
+    `How to answer questions about ${siteName} from his website, ${siteUrl}. All pages are listed in ${siteUrl}/llms.txt.`,
+    '',
+    ...whenToUse(),
+  ].join('\n')
+}
+
+// https://agenticresourcediscovery.org/spec: only list what exists. There is no MCP server, A2A agent or API.
+function aiCatalog() {
+  const domain = new URL(siteUrl).hostname
+  const catalog = {
+    specVersion: '0.9',
+    host: {
+      displayName: siteName,
+      identifier: domain,
+      documentationUrl: `${siteUrl}/llms.txt`,
+      logoUrl: `${siteUrl}/icon-512.png`,
+    },
+    entries: [
+      {
+        identifier: `urn:air:${domain}:${skill.name}:skill`,
+        displayName: `About ${siteName}`,
+        type: 'application/agent-skills+md',
+        url: `${siteUrl}${skillPath}`,
+        description: skill.description,
+        tags: ['portfolio', 'frontend development', 'ux design', 'film photography'],
+        representativeQueries: [
+          `who is ${siteName} and where does he work`,
+          `what experience does the frontend developer ${siteName} have`,
+          'what is the Cascadelist outliner and who makes it',
+          `show me film photographs by ${siteName}`,
+          `how do I contact ${siteName}`,
+        ],
+      },
+    ],
+  }
+  return `${JSON.stringify(catalog, null, 2)}\n`
+}
+
 export const agentFiles = {
   '/robots.txt': { body: robots, type: 'text/plain; charset=utf-8' },
   '/sitemap.xml': { body: sitemap, type: 'application/xml; charset=utf-8' },
   '/llms.txt': { body: llms, type: 'text/plain; charset=utf-8' },
+  '/.well-known/ai-catalog.json': { body: aiCatalog, type: 'application/ai-catalog+json' },
+  [skillPath]: { body: skillMarkdown, type: 'text/markdown; charset=utf-8' },
 } satisfies Record<string, { body: () => string; type: string }>
 
 export function agentFileResponse(path: keyof typeof agentFiles) {

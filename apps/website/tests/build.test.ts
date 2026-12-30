@@ -59,5 +59,7 @@ describe.runIf(existsSync(publicDir))('prerendered pages', () => {
     expect(read('sitemap.xml')).toContain('/privacy</loc>')
     expect(read('robots.txt')).toContain('Sitemap: ')
     expect(read('llms-full.txt')).toContain('url: https://patrickroelofs.com/contact')
+    expect(JSON.parse(read('.well-known/ai-catalog.json')).entries).toHaveLength(1)
+    expect(read('.well-known/agent-skills/patrick-roelofs/SKILL.md')).toContain('name: patrick-roelofs')
   })
 })

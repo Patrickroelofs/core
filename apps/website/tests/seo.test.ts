@@ -89,6 +89,33 @@ describe('sitemap.xml', () => {
   })
 })
 
+describe('ai-catalog.json', () => {
+  const catalog = JSON.parse(agentFiles['/.well-known/ai-catalog.json'].body())
+
+  it('names the version and the host', () => {
+    expect(catalog.specVersion).toBe('0.9')
+    expect(catalog.host).toMatchObject({ displayName: 'Patrick Roelofs', identifier: new URL(siteUrl).hostname })
+  })
+
+  it('has valid entries that point at files this site publishes', () => {
+    expect(catalog.entries.length).toBeGreaterThan(0)
+    for (const entry of catalog.entries) {
+      expect(entry.identifier).toMatch(/^urn:air:patrickroelofs\.com:[a-z0-9/.-]+(:[a-z0-9-]+)?$/)
+      expect(entry.displayName).toBeTruthy()
+      expect('data' in entry).toBe(false)
+      expect(Object.keys(agentFiles)).toContain(entry.url.replace(siteUrl, ''))
+      expect(entry.representativeQueries.length).toBeGreaterThanOrEqual(2)
+      expect(entry.representativeQueries.length).toBeLessThanOrEqual(5)
+    }
+  })
+
+  it('publishes a skill whose name matches its directory', () => {
+    const skill = agentFiles['/.well-known/agent-skills/patrick-roelofs/SKILL.md'].body()
+    expect(skill).toMatch(/^---\nname: patrick-roelofs\ndescription: ".+"\n---\n/)
+    expect(skill).toContain('**When to use this site**')
+  })
+})
+
 describe('markdown 404', () => {
   const body = notFoundMarkdown('/nope')
 
