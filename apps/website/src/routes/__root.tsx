@@ -3,6 +3,7 @@
 import fontLatin from '@fontsource-variable/onest/files/onest-latin-wght-normal.woff2?url'
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
 import { SiteNav } from '../components/site-nav'
+import { WebMcp } from '../components/web-mcp'
 import { siteName } from '../seo/pages'
 import siteCss from '../styles.css?url'
 
@@ -38,6 +39,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <body>
         <SiteNav />
         {children}
+        <WebMcp />
         <Scripts />
       </body>
     </html>

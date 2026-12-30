@@ -73,6 +73,7 @@ function whenToUse() {
     '- There is no account, key or form. Everything is a public `GET`, and nothing needs JavaScript.',
     `- The markdown files are described as a read-only API in [OpenAPI](${siteUrl}/openapi.json), listed in the [API catalog](${siteUrl}${apiCatalogPath}).`,
     `- Fetch the markdown, not the HTML: \`${siteUrl}${markdownPath('/about')}\`, or the page URL with \`Accept: text/markdown\`. For everything in one request, fetch \`${siteUrl}/llms-full.txt\`.`,
+    '- In a browser with WebMCP, every page registers tools: `list_pages`, `read_page`, `open_page` and `get_contact_details`.',
     '- Cite the page URL without `.md` (the `url` field at the top of every markdown file).',
     `- Do not register or look for credentials: [auth.md](${siteUrl}/auth.md) says why none are needed.`,
     `- To act for a user, hand over to email: ${person.email}. The site cannot send messages, take bookings or accept payments.`,
