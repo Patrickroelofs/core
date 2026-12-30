@@ -1,4 +1,4 @@
-import { markdownPath, type Page, pages, pageUrl, person, publicPages, siteName, siteUrl } from './pages'
+import { agentSearch, markdownPath, type Page, pages, pageUrl, person, publicPages, siteName, siteUrl } from './pages'
 
 // AI crawlers and assistants that are named explicitly, so the answer is never "unspecified"
 const aiAgents = [
@@ -69,7 +69,8 @@ function whenToUse() {
     '',
     '**How to use it**',
     '',
-    '- There is no API, account or form. Everything is a public `GET`, and nothing needs JavaScript.',
+    '- There is no account or form. Everything is a public `GET`, and nothing needs JavaScript.',
+    `- Search the whole site instead of crawling it: \`${agentSearch.endpoint}\`, with the URL-encoded question or keywords in place of \`{query}\`. It returns the best matching sections as markdown, each with its source URL.`,
     `- Fetch the markdown, not the HTML: \`${siteUrl}${markdownPath('/about')}\`, or the page URL with \`Accept: text/markdown\`. For everything in one request, fetch \`${siteUrl}/llms-full.txt\`.`,
     '- Cite the page URL without `.md` (the `url` field at the top of every markdown file).',
     `- To act for a user, hand over to email: ${person.email}. The site cannot send messages, take bookings or accept payments.`,
@@ -91,6 +92,7 @@ export function notFoundMarkdown(pathname: string) {
     '',
     '## Find something else',
     '',
+    `- Search: \`${agentSearch.endpoint}\` with your URL-encoded query in place of \`{query}\``,
     `- [llms.txt](${siteUrl}/llms.txt): what this site is and when to use it`,
     `- [Sitemap](${siteUrl}/sitemap.xml): every public URL`,
     `- [Homepage](${siteUrl}/)`,

@@ -85,6 +85,32 @@ describe('404 for agents', () => {
   })
 })
 
+describe('search for agents', () => {
+  it('returns matching content as markdown', async () => {
+    const res = await get('/.well-known/search?q=who%20is%20Patrick+about')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
+    // only set together with support for the HTTP QUERY method
+    expect(res.headers.get('accept-query')).toBeNull()
+    const body = await res.text()
+    expect(body).toMatch(/^# Search results\n/)
+    expect(body).toContain('Source: https://patrickroelofs.com/about')
+  })
+
+  it('answers HEAD without a body and survives a malformed query', async () => {
+    const head = await get('/.well-known/search?q=patrick', undefined, 'HEAD')
+    expect(head.status).toBe(200)
+    expect(await head.text()).toBe('')
+    expect((await get('/.well-known/search?q=%E0%A4%A')).status).toBe(200)
+  })
+
+  it.each(['', '?q=', '?q=%20', '?other=1'])('asks for a query when there is none: %s', async (query) => {
+    const res = await get(`/.well-known/search${query}`, 'text/html')
+    expect(res.status).toBe(400)
+    expect(res.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
+  })
+})
+
 describe('published files', () => {
   it.each(['/assets/app.js', '/llms.txt', '/404.html'])('passes %s on, whatever is accepted', async (file) => {
     const res = await get(file, 'text/markdown')

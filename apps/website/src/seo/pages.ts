@@ -83,6 +83,17 @@ export const pageUrl = (path: PagePath) => `${siteUrl}${path}`
 // every public page is also prerendered as markdown, for agents that ask for it
 export const markdownPath = (path: PagePath) => `${path === '/' ? '/index' : path}.md`
 
+export const searchPath = '/.well-known/search'
+/** Search for Agents: advertised in the `<head>` of every page and in the markdown front matter. */
+export const agentSearch = {
+  instructions:
+    'Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.',
+  // `{query}` is a literal placeholder that agents replace
+  endpoint: `${siteUrl}${searchPath}?q={query}`,
+  method: 'GET',
+  documentation: `${siteUrl}/llms.txt`,
+}
+
 const pageTypes: Partial<Record<PagePath, string>> = { '/about': 'ProfilePage', '/contact': 'ContactPage' }
 
 function jsonLd(path: PagePath, page: Page) {

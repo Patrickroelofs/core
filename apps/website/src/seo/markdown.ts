@@ -5,7 +5,19 @@ import path from 'node:path'
 import TurndownService from 'turndown'
 import type { Plugin } from 'vite'
 import { notFoundMarkdown } from './agents'
-import { markdownPath, type Page, type PagePath, pages, pageTitle, pageUrl, publicPages, siteUrl } from './pages'
+import {
+  agentSearch,
+  markdownPath,
+  type Page,
+  type PagePath,
+  pages,
+  pageTitle,
+  pageUrl,
+  publicPages,
+  searchPath,
+  siteUrl,
+} from './pages'
+import { buildSearchIndex, search, searchMarkdown, searchUsageMarkdown } from './search'
 
 const turndown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' })
 turndown.remove(
@@ -33,6 +45,8 @@ export function htmlToMarkdown(html: string, pagePath: PagePath) {
     `title: ${JSON.stringify(pageTitle(pagePath))}`,
     ...(page.description ? [`description: ${JSON.stringify(page.description)}`] : []),
     `url: ${pageUrl(pagePath)}`,
+    'agent:',
+    ...Object.entries(agentSearch).map(([key, value]) => `  ${key}: ${JSON.stringify(value)}`),
     '---',
   ]
   return `${front.join('\n')}\n\n${body}\n`
@@ -81,12 +95,36 @@ const discoveryLinks = ['</sitemap.xml>; rel="sitemap"', '</llms.txt>; rel="desc
 
 /** `vite preview` is the production server: content negotiation and `Link` headers live here. */
 export function markdownNegotiation(publicDir: string): Plugin {
+  // the build output doesn't change while the server runs, so it is read once, on the first search
+  let index: ReturnType<typeof buildSearchIndex> = []
+  const searchResponse = (query: string) => {
+    if (!query.trim()) return { status: 400, body: searchUsageMarkdown }
+    if (index.length === 0) {
+      const published = publicPages.filter((p) => existsSync(path.join(publicDir, markdownPath(p))))
+      index = buildSearchIndex(
+        published.map((p) => [p, readFileSync(path.join(publicDir, markdownPath(p)), 'utf8')] as const),
+      )
+    }
+    if (index.length === 0) return { status: 503, body: '# Search is not available yet\n' }
+    return { status: 200, body: searchMarkdown(search(index, query)) }
+  }
   return {
     name: 'markdown-negotiation',
     configurePreviewServer(server) {
       server.middlewares.use((req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next()
-        const pathname = (req.url ?? '/').split('?')[0].replace(/(.)\/$/, '$1')
+        const [rawPath, queryString] = (req.url ?? '/').split(/\?(.*)/s)
+        const pathname = rawPath.replace(/(.)\/$/, '$1')
+        if (pathname === searchPath) {
+          const { status, body } = searchResponse(new URLSearchParams(queryString).get('q') ?? '')
+          res.statusCode = status
+          res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
+          res.setHeader('Content-Length', Buffer.byteLength(body))
+          res.setHeader('Link', discoveryLinks)
+          res.setHeader('X-Robots-Tag', 'noindex')
+          if (status === 503) res.setHeader('Retry-After', '60')
+          return res.end(req.method === 'HEAD' ? undefined : body)
+        }
         const sendMarkdown = (pagePath: PagePath) => {
           const markdown = readFileSync(path.join(publicDir, markdownPath(pagePath)))
           res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
